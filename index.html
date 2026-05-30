@@ -1,0 +1,1796 @@
+<!DOCTYPE html>
+<html lang="ms" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Eksekutif Bencana Banjir | JKN Kedah</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet.js (GIS Map) CDN -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <!-- Chart.js (Data Visualization) CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Custom Premium CSS Styling (Dark Command Center Theme) -->
+    <style>
+        :root {
+            --bg-color: #060913;
+            --card-bg: rgba(13, 20, 38, 0.65);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            
+            --color-primary: #1e3a8a;
+            --color-accent: #f59e0b;
+            --color-accent-light: #fbbf24;
+            --color-success: #10b981;
+            --color-danger: #ef4444;
+            --color-info: #0ea5e9;
+            
+            --border-radius-lg: 16px;
+            --border-radius-md: 12px;
+            --border-radius-sm: 8px;
+            --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --shadow-glow: 0 0 15px rgba(245, 158, 11, 0.15);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(30, 58, 138, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(245, 158, 11, 0.08) 0px, transparent 50%);
+            background-attachment: fixed;
+        }
+
+        /* App Container */
+        .app-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        /* Header Brand */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            border-radius: var(--border-radius-lg);
+            margin-bottom: 24px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .logo-img {
+            object-fit: contain;
+            filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.1));
+        }
+
+        .header-title-group h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #ffffff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-title-group p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        /* Date Range Picker Group */
+        .date-picker-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 8px 16px;
+            border-radius: var(--border-radius-md);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            flex-wrap: wrap;
+        }
+
+        .date-picker-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .date-input {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--card-border);
+            color: var(--text-primary);
+            padding: 6px 12px;
+            border-radius: var(--border-radius-sm);
+            font-size: 13px;
+            font-family: inherit;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .date-input:focus {
+            border-color: var(--color-accent);
+            box-shadow: 0 0 8px rgba(245, 158, 11, 0.2);
+        }
+
+        .btn-sync {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--color-accent-light);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+            padding: 6px 14px;
+            border-radius: var(--border-radius-sm);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-sync:hover {
+            background: var(--color-accent);
+            color: #000;
+            border-color: var(--color-accent);
+            transform: translateY(-1px);
+        }
+
+        /* Tabs Navigation */
+        .tabs-nav {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 12px;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-family: 'Outfit', sans-serif;
+            font-size: 16px;
+            font-weight: 600;
+            padding: 8px 20px;
+            cursor: pointer;
+            transition: var(--transition);
+            border-radius: var(--border-radius-sm);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .tab-btn.active {
+            color: var(--color-accent-light);
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.15);
+        }
+
+        /* KPI Layout */
+        .kpi-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        .kpi-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--border-radius-md);
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            transition: var(--transition);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+        }
+
+        .kpi-card.kpi-blue::before { background: var(--color-info); }
+        .kpi-card.kpi-orange::before { background: var(--color-accent); }
+        .kpi-card.kpi-red::before { background: var(--color-danger); }
+        .kpi-card.kpi-green::before { background: var(--color-success); }
+
+        .kpi-icon {
+            font-size: 32px;
+            background: rgba(255, 255, 255, 0.03);
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--border-radius-sm);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .kpi-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .kpi-value {
+            font-family: 'Outfit', sans-serif;
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--text-primary);
+            line-height: 1.1;
+        }
+
+        .kpi-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 4px;
+        }
+
+        /* Map and Charts Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 1024px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .section-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--border-radius-lg);
+            padding: 20px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .section-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 12px;
+        }
+
+        .section-card-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 17px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-primary);
+        }
+
+        /* Leaflet map styles */
+        #state-map {
+            width: 100%;
+            height: 450px;
+            border-radius: var(--border-radius-md);
+            border: 1px solid var(--card-border);
+            z-index: 1;
+        }
+
+        .dark-theme-popup .leaflet-popup-content-wrapper {
+            background: #0f172a !important;
+            color: #f8fafc !important;
+            border: 1px solid rgba(255,255,255,0.15) !important;
+            border-radius: 8px !important;
+            font-family: 'Inter', sans-serif !important;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5) !important;
+        }
+
+        .dark-theme-popup .leaflet-popup-tip {
+            background: #0f172a !important;
+            border: 1px solid rgba(255,255,255,0.15) !important;
+        }
+
+        .map-popup-content h4 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 6px;
+            margin-bottom: 8px;
+            color: var(--color-accent-light);
+        }
+
+        .map-popup-content p {
+            font-size: 12px;
+            margin-bottom: 6px;
+            color: #cbd5e1;
+        }
+
+        /* Charts Container */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 350px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Data Tables */
+        .table-card {
+            margin-bottom: 24px;
+        }
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        .data-table th {
+            background: rgba(255, 255, 255, 0.02);
+            color: var(--text-secondary);
+            font-weight: 700;
+            padding: 12px 16px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.05);
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+        }
+
+        .data-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+        }
+
+        .data-table tr:hover td {
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        .text-bold { font-weight: 700; }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+
+        /* District View Layout */
+        .district-select-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 24px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            padding: 16px 20px;
+            border-radius: var(--border-radius-md);
+        }
+
+        .district-select-label {
+            font-family: 'Outfit', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .select-field {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--card-border);
+            color: var(--text-primary);
+            padding: 8px 16px;
+            border-radius: var(--border-radius-sm);
+            outline: none;
+            font-size: 14px;
+            width: 250px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .select-field:focus {
+            border-color: var(--color-accent);
+        }
+
+        .pps-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+            margin-top: 16px;
+        }
+
+        .pps-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: var(--border-radius-md);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .pps-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .pps-card-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .pps-card-badge {
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 50px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .pps-badge-active {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--color-danger);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .pps-badge-closed {
+            background: rgba(148, 163, 184, 0.1);
+            color: var(--text-secondary);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+
+        .pps-meta-item {
+            font-size: 12px;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Progress track */
+        .progress-container {
+            margin-top: 8px;
+        }
+
+        .progress-track {
+            background: rgba(255, 255, 255, 0.05);
+            height: 6px;
+            border-radius: 50px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 50px;
+        }
+
+        .progress-fill.green { background: var(--color-success); }
+        .progress-fill.amber { background: var(--color-accent); }
+        .progress-fill.red { background: var(--color-danger); }
+
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            margin-top: 6px;
+            color: var(--text-secondary);
+        }
+
+        /* Loading Screen Overlay */
+        .loader-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-color);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 20px;
+            transition: opacity 0.5s ease;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(245, 158, 11, 0.1);
+            border-top-color: var(--color-accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        .loader-text {
+            font-family: 'Outfit', sans-serif;
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            letter-spacing: 0.5px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Utility visibility classes */
+        .hidden { display: none !important; }
+        
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        
+        .badge-success { background: rgba(16, 185, 129, 0.15); color: var(--color-success); border: 1px solid rgba(16, 185, 129, 0.25); }
+        .badge-info { background: rgba(14, 165, 233, 0.15); color: var(--color-info); border: 1px solid rgba(14, 165, 233, 0.25); }
+        .badge-danger { background: rgba(239, 68, 68, 0.15); color: var(--color-danger); border: 1px solid rgba(239, 68, 68, 0.25); }
+
+        /* Toast Notification */
+        .toast-notification {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: #0f172a;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #f8fafc;
+            padding: 12px 24px;
+            border-radius: var(--border-radius-sm);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            font-weight: 500;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .toast-notification.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        .toast-success { border-left: 4px solid var(--color-success) !important; }
+        .toast-danger { border-left: 4px solid var(--color-danger) !important; }
+        .toast-warning { border-left: 4px solid var(--color-accent) !important; }
+        .toast-info { border-left: 4px solid var(--color-info) !important; }
+    </style>
+</head>
+<body>
+
+    <!-- Loading Screen -->
+    <div id="loader" class="loader-overlay">
+        <div class="spinner"></div>
+        <div id="loader-text" class="loader-text">Menyambung ke Google Sheets Backend JKN Kedah...</div>
+    </div>
+
+    <div class="app-container">
+        
+        <!-- Header -->
+        <header class="header">
+            <div class="header-brand">
+                <img src="https://ahashushami.github.io/laporan-banjir-jknv4/images/jata-negara.png" alt="Jata Negara Malaysia" class="logo-img" width="55" height="45" onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/2/2f/Coat_of_arms_of_Malaysia.svg'">
+                <div class="header-title-group">
+                    <h1>Sistem Laporan Banjir JKN Kedah</h1>
+                    <p>Portal Paparan Data Eksekutif & Pemegang Taruh Utama</p>
+                </div>
+            </div>
+            
+            <div class="date-picker-bar">
+                <div class="date-picker-label">Tempoh Penapisan:</div>
+                <input type="date" id="date-from" class="date-input">
+                <span class="text-muted">hingga</span>
+                <input type="date" id="date-to" class="date-input">
+                <button class="btn-sync" onclick="syncData()">
+                    🔄 Segarkan Data
+                </button>
+                <button class="btn-sync" onclick="copyExecutiveSummary()" style="background: rgba(14, 165, 233, 0.1); color: var(--color-info); border-color: rgba(14, 165, 233, 0.2);">
+                    📋 Kongsi Laporan
+                </button>
+            </div>
+        </header>
+
+        <!-- Tabs -->
+        <nav class="tabs-nav">
+            <button class="tab-btn active" onclick="switchTab('state')">
+                🏛️ Ringkasan Negeri
+            </button>
+            <button class="tab-btn" onclick="switchTab('district')">
+                🏥 Laporan Daerah
+            </button>
+        </nav>
+
+        <!-- KPIs -->
+        <div class="kpi-container">
+            <div class="kpi-card kpi-orange">
+                <div class="kpi-icon">👥</div>
+                <div class="kpi-info">
+                    <span class="kpi-value" id="kpi-evacuees">0</span>
+                    <span class="kpi-label">Jumlah Mangsa Terjejas</span>
+                </div>
+            </div>
+            <div class="kpi-card kpi-red">
+                <div class="kpi-icon">🏕️</div>
+                <div class="kpi-info">
+                    <span class="kpi-value" id="kpi-pps">0</span>
+                    <span class="kpi-label">PPS Aktif</span>
+                </div>
+            </div>
+            <div class="kpi-card kpi-blue">
+                <div class="kpi-icon">📝</div>
+                <div class="kpi-info">
+                    <span class="kpi-value" id="kpi-submissions">0</span>
+                    <span class="kpi-label">Jumlah Hantaran Reten</span>
+                </div>
+            </div>
+            <div class="kpi-card kpi-green">
+                <div class="kpi-icon">🏥</div>
+                <div class="kpi-info">
+                    <span class="kpi-value" id="kpi-districts">0 / 11</span>
+                    <span class="kpi-label">Daerah Terjejas</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 1: STATE VIEW ==================== -->
+        <div id="tab-state-content">
+            
+            <!-- Critical Monitoring & Alerts -->
+            <div id="alerts-panel" class="section-card hidden" style="margin-bottom: 24px; border-color: rgba(239, 68, 68, 0.25); background: rgba(239, 68, 68, 0.03);">
+                <div class="section-card-header" style="border-bottom: 1px solid rgba(239, 68, 68, 0.15); margin-bottom: 12px; padding-bottom: 8px;">
+                    <h2 class="section-card-title" style="color: var(--color-danger); font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px;">🚨 Panel Pemantauan Kritikal & Amaran Awal</h2>
+                    <span class="badge badge-danger" id="alerts-count-badge" style="font-size: 10px;">0 Isu Dikesan</span>
+                </div>
+                <div id="alerts-list" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;">
+                    <!-- Alerts populated dynamically -->
+                </div>
+            </div>
+            
+            <!-- District Scorecards Row -->
+            <div id="state-district-scorecards" class="dashboard-grid" style="grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); margin-bottom: 24px;">
+                <!-- Populated dynamically -->
+            </div>
+
+            <!-- Map and Comparison Chart -->
+            <div class="dashboard-grid">
+                <!-- GIS Map Card -->
+                <div class="section-card">
+                    <div class="section-card-header">
+                        <h2 class="section-card-title">🗺️ Peta Status Sempadan & GIS Daerah</h2>
+                        <span class="badge badge-info">Interaktif KML</span>
+                    </div>
+                    <div id="state-map"></div>
+                </div>
+                
+                <!-- District Comparison Bar Chart -->
+                <div class="section-card">
+                    <div class="section-card-header">
+                        <h2 class="section-card-title">📊 Perbandingan Mangsa Mengikut Daerah</h2>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chart-district-bar"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trends and Disease charts -->
+            <div class="dashboard-grid">
+                <!-- Timeline Trend Line Chart -->
+                <div class="section-card">
+                    <div class="section-card-header">
+                        <h2 class="section-card-title">📈 Trend Mangsa Banjir & Penyakit Harian</h2>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chart-timeline-line"></canvas>
+                    </div>
+                </div>
+
+                <!-- Disease distribution pie -->
+                <div class="section-card">
+                    <div class="section-card-header">
+                        <h2 class="section-card-title">🍰 Pembahagian Kes Penyakit Berjangkit</h2>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chart-disease-doughnut"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- District Reporting Status Table -->
+            <div class="section-card table-card">
+                <div class="section-card-header">
+                    <h2 class="section-card-title">📊 Ringkasan Pelaporan Seluruh Negeri Kedah</h2>
+                </div>
+                <div class="table-container">
+                    <table class="data-table" id="state-summary-table">
+                        <thead>
+                            <tr>
+                                <th>Daerah</th>
+                                <th class="text-center">Status</th>
+                                <th class="text-right">Bil. PPS Aktif</th>
+                                <th class="text-right">Kapasiti PPS</th>
+                                <th class="text-right">Jumlah Mangsa</th>
+                                <th class="text-right">Bil. RRT Perubatan</th>
+                                <th class="text-right">Bil. RRT Kesihatan</th>
+                                <th class="text-right">Jumlah Reten Dihantar</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 2: DISTRICT VIEW ==================== -->
+        <div id="tab-district-content" class="hidden">
+            <!-- District Selector -->
+            <div class="district-select-row">
+                <span class="district-select-label">Pilih Daerah Analisis:</span>
+                <select id="district-selector-dropdown" class="select-field" onchange="renderDistrictView()">
+                    <!-- Populated dynamically -->
+                </select>
+            </div>
+
+            <!-- District GIS & PPS Grid -->
+            <div class="dashboard-grid">
+                <div class="section-card">
+                    <div class="section-card-header">
+                        <h2 class="section-card-title">⛺ Senarai Pusat Pemindahan Sementara (PPS)</h2>
+                    </div>
+                    <div class="pps-grid" id="district-pps-list">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+
+                <!-- District summary statistics card -->
+                <div class="section-card">
+                    <div class="section-card-header">
+                        <h2 class="section-card-title">📋 Laporan Reten Daerah</h2>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table" id="district-reports-table">
+                            <thead>
+                                <tr>
+                                    <th>Nama Borang</th>
+                                    <th class="text-center">Kod</th>
+                                    <th class="text-right">Bil. Rekod (Tempoh Terpilih)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Central JavaScript Application Logic -->
+    <script>
+        // Configured endpoints and static definitions
+        const GOOGLE_SHEETS_API_URL = "https://script.google.com/macros/s/AKfycbyhgbkraVGwQSsva1PRRxqY7XXcwo2W-DHdqNkWn5ByXLYuxFWRldU5nXU9hfczJ1R-1w/exec";
+        
+        const DISTRICTS = [
+            { id: 'kulim', name: 'KULIM', code: 'KLM' },
+            { id: 'kubang_pasu', name: 'KUBANG PASU', code: 'KBP' },
+            { id: 'kota_setar', name: 'KOTA SETAR', code: 'KS' },
+            { id: 'padang_terap', name: 'PADANG TERAP', code: 'PT' },
+            { id: 'sik', name: 'SIK', code: 'SIK' },
+            { id: 'baling', name: 'BALING', code: 'BLG' },
+            { id: 'bandar_baharu', name: 'BANDAR BAHARU', code: 'BB' },
+            { id: 'kuala_muda', name: 'KUALA MUDA', code: 'KM' },
+            { id: 'pendang', name: 'PENDANG', code: 'PDG' },
+            { id: 'yan', name: 'YAN', code: 'YAN' },
+            { id: 'langkawi', name: 'LANGKAWI', code: 'LGK' }
+        ];
+
+        const FORM_NAMES = {
+            'J4_Borang3': 'Pasukan RRT Perubatan & Kesihatan',
+            'J5_1_Fasiliti': 'Senarai Fasiliti Terjejas',
+            'J6_Borang6': 'Mangsa & Penyakit di PPS',
+            'J7_Borang7': 'Kejadian Penyakit Berjangkit',
+            'J8_1_Borang12': 'Kemasukan Mangsa ke Hospital',
+            'J8_2_Borang12': 'Kemasukan Hospital (Kategori)',
+            'J8_3_BPP': 'Status Dialisis Terjejas',
+            'J9_Borang11': 'Keselamatan Air Minum',
+            'J10_1_Vektor': 'Kawalan Vektor Denggi',
+            'J11_Borang13': 'Kawalan Makanan di PPS',
+            'J12_1_Borang5_1': 'Pendidikan Kesihatan (Sesi)',
+            'J12_2_Borang5_2': 'Pendidikan Kesihatan (Media)',
+            'J13_NCEMH': 'Perkhidmatan MHPSS',
+            'J14_NCEMH_Mental': 'Penilaian Mental di PPS',
+            'J15_BSM': 'Kehadiran Anggota BSM',
+            'Linelisting_Covid': 'Kes Covid-19 Banjir'
+        };
+
+        // In-memory data cache
+        let rawData = { submissions: [], pps: [] };
+        let activeTab = 'state';
+        let mapInstance = null;
+        let mapPolygons = [];
+        let charts = {};
+
+        // Run application on load
+        window.addEventListener('DOMContentLoaded', initApp);
+
+        async function initApp() {
+            setupDateFilters();
+            setupDropdown();
+            await syncData();
+        }
+
+        function setupDateFilters() {
+            // Set default date range: 7 days ago until today
+            const today = new Date();
+            const pastDate = new Date();
+            pastDate.setDate(today.getDate() - 7);
+
+            document.getElementById('date-from').value = formatDateInput(pastDate);
+            document.getElementById('date-to').value = formatDateInput(today);
+
+            // Bind change events
+            document.getElementById('date-from').addEventListener('change', refreshDashboard);
+            document.getElementById('date-to').addEventListener('change', refreshDashboard);
+        }
+
+        function setupDropdown() {
+            const select = document.getElementById('district-selector-dropdown');
+            select.innerHTML = DISTRICTS.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+        }
+
+        function formatDateInput(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // Fetch data from Google Sheets Apps Script
+        async function syncData() {
+            const loader = document.getElementById('loader');
+            const loaderText = document.getElementById('loader-text');
+            loader.style.opacity = '1';
+            loader.style.display = 'flex';
+            loaderText.innerText = "Menghubungi Google Sheets Backend Kedah...";
+
+            try {
+                const response = await fetch(`${GOOGLE_SHEETS_API_URL}?action=getStateData`);
+                if (!response.ok) throw new Error("Gagal menyambung ke pelayan.");
+                
+                const resData = await response.json();
+                if (resData.error) throw new Error(resData.error);
+
+                rawData.submissions = (resData.submissions || []).map(s => {
+                    if (!s.date) {
+                        try {
+                            s.date = s.timestamp ? new Date(s.timestamp).toISOString() : new Date().toISOString();
+                        } catch(e) { s.date = new Date().toISOString(); }
+                    }
+                    if (!s.timestamp) s.timestamp = s.date;
+                    return s;
+                });
+                rawData.pps = (resData.pps || []).map(p => {
+                    if (p.dateOpened) {
+                        try { p.dateOpened = new Date(p.dateOpened).toISOString(); } catch(e) { p.dateOpened = ''; }
+                    }
+                    if (p.dateClosed) {
+                        try { p.dateClosed = new Date(p.dateClosed).toISOString(); } catch(e) { p.dateClosed = ''; }
+                    }
+                    return p;
+                });
+                
+                console.log(`Synced: ${rawData.submissions.length} submissions, ${rawData.pps.length} PPS.`);
+                loaderText.innerText = "Pemuatan selesai!";
+                
+                // Hide loader
+                setTimeout(() => {
+                    loader.style.opacity = '0';
+                    setTimeout(() => loader.style.display = 'none', 500);
+                }, 500);
+
+                refreshDashboard();
+            } catch (err) {
+                console.error("Sync error:", err);
+                loaderText.innerText = `❌ Ralat: ${err.message}. Menggunakan cache kosong.`;
+                setTimeout(() => {
+                    loader.style.opacity = '0';
+                    setTimeout(() => loader.style.display = 'none', 1000);
+                }, 4000);
+            }
+        }
+
+        // Refresh calculations and redraw all visuals
+        function refreshDashboard() {
+            const dateFrom = document.getElementById('date-from').value;
+            const dateTo = document.getElementById('date-to').value;
+
+            // 1. Gather all state KPIs based on selected range
+            const filteredSubs = rawData.submissions.filter(s => { const d = s.date.split('T')[0]; return d >= dateFrom && d <= dateTo; });
+            
+            // Calculate active PPS on the end date (dateTo)
+            const activePPSList = rawData.pps.filter(p => {
+                const openDate = p.dateOpened ? p.dateOpened.split('T')[0] : '';
+                const closeDate = p.dateClosed ? new Date(p.dateClosed).toISOString().split('T')[0] : '';
+                
+                const opened = openDate && openDate <= dateTo;
+                const notClosed = !closeDate || closeDate >= dateTo;
+                return opened && notClosed && p.status !== 'inactive';
+            });
+
+            // Calculate active districts in range (districts that submitted reports)
+            const affectedDistricts = new Set(filteredSubs.map(s => s.district));
+
+            // Sum evacuees on the dateTo (latest snapshot count)
+            let totalStateEvacuees = 0;
+            const districtEvacueeMap = {};
+
+            DISTRICTS.forEach(d => {
+                districtEvacueeMap[d.id] = 0;
+                // Get active PPS in this district on dateTo
+                const ppsInDistrict = activePPSList.filter(p => p.district === d.id);
+                ppsInDistrict.forEach(pps => {
+                    // Find latest J6_Borang6 submission for this PPS on or before dateTo
+                    const ppsSubs = rawData.submissions.filter(s => s.formId === 'J6_Borang6' && (s.ppsId === pps.id || (s.ppsName && s.ppsName === pps.name)));
+                    // Sort submissions descending by timestamp
+                    ppsSubs.sort((a,b) => b.timestamp.localeCompare(a.timestamp));
+                    
+                    const validSub = ppsSubs.find(s => s.date.split('T')[0] <= dateTo);
+                    if (validSub) {
+                        const count = parseInt(validSub.data?.Kes_Diperiksa_Bil) || 0;
+                        totalStateEvacuees += count;
+                        districtEvacueeMap[d.id] += count;
+                    }
+                });
+            });
+
+            // Update KPI cards UI
+            document.getElementById('kpi-evacuees').innerText = totalStateEvacuees.toLocaleString('ms-MY');
+            document.getElementById('kpi-pps').innerText = activePPSList.length;
+            document.getElementById('kpi-submissions').innerText = filteredSubs.length;
+            document.getElementById('kpi-districts').innerText = `${affectedDistricts.size} / ${DISTRICTS.length}`;
+
+            // 2. Render depending on active tab
+            if (activeTab === 'state') {
+                updateAlertsPanel(filteredSubs, activePPSList, dateFrom, dateTo);
+                renderDistrictScorecards(filteredSubs, activePPSList, districtEvacueeMap, dateTo);
+                renderStateSummaryTable(filteredSubs, activePPSList, districtEvacueeMap);
+                renderStateCharts(filteredSubs, districtEvacueeMap, dateFrom, dateTo);
+                initGISMap(activePPSList, districtEvacueeMap, dateTo);
+            } else {
+                renderDistrictView();
+            }
+        }
+
+        function switchTab(tabId) {
+            activeTab = tabId;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                if (b.innerText.toLowerCase().includes(tabId === 'state' ? 'negeri' : 'daerah')) {
+                    b.classList.add('active');
+                }
+            });
+
+            if (tabId === 'state') {
+                document.getElementById('tab-state-content').classList.remove('hidden');
+                document.getElementById('tab-district-content').classList.add('hidden');
+            } else {
+                document.getElementById('tab-state-content').classList.add('hidden');
+                document.getElementById('tab-district-content').classList.remove('hidden');
+            }
+            refreshDashboard();
+        }
+
+        // Render District Scorecards in Tab JKN
+        function renderDistrictScorecards(filteredSubs, activePPSList, districtEvacueeMap, dateTo) {
+            const container = document.getElementById('state-district-scorecards');
+            if (!container) return;
+            
+            let html = '';
+            DISTRICTS.forEach(d => {
+                const districtSubs = filteredSubs.filter(s => s.district === d.id);
+                const districtActivePPS = activePPSList.filter(p => p.district === d.id);
+                const evacuees = districtEvacueeMap[d.id] || 0;
+                
+                const j5Subs = districtSubs.filter(s => s.formId === 'J5_1_Fasiliti');
+                const affectedFacilities = [...new Set(j5Subs.map(s => s.data?.Nama_Fasiliti || '').filter(name => name))];
+                const facilityText = affectedFacilities.length > 0 ? affectedFacilities.join(', ') : 'Tiada';
+                
+                const j7Subs = districtSubs.filter(s => s.formId === 'J7_Borang7');
+                let totalDiseases = 0;
+                const dCounts = { 'ARI': 0, 'AGE': 0, 'Kulit': 0, 'Konjunktivitis': 0, 'Demam': 0, 'Lain': 0 };
+                j7Subs.forEach(s => {
+                    const data = s.data || {};
+                    dCounts['ARI'] += parseInt(data.ARI_Bil) || 0;
+                    dCounts['AGE'] += parseInt(data.AGE_Bil) || 0;
+                    dCounts['Kulit'] += parseInt(data.Skin_Infection_Bil) || 0;
+                    dCounts['Konjunktivitis'] += parseInt(data.Konjunktivitis_Bil) || 0;
+                    dCounts['Demam'] += parseInt(data.Demam_Bil) || 0;
+                    dCounts['Lain'] += (parseInt(data.Lain_Lain_Bil) || 0) + (parseInt(data.HFMD_Bil) || 0);
+                });
+                
+                totalDiseases = Object.values(dCounts).reduce((a,b) => a+b, 0);
+                
+                let highestDisease = 'Tiada';
+                let highestCount = 0;
+                if (totalDiseases > 0) {
+                    for (const [name, count] of Object.entries(dCounts)) {
+                        if (count > highestCount) {
+                            highestCount = count;
+                            highestDisease = name;
+                        }
+                    }
+                }
+                
+                const percentage = evacuees > 0 ? ((totalDiseases / evacuees) * 100).toFixed(1) : 0;
+                const diseaseDisplay = totalDiseases > 0 ? `${highestDisease} - ${totalDiseases} Kes / ${evacuees} Penghuni (${percentage}%)` : 'Tiada Kes / ' + evacuees + ' Penghuni (0%)';
+                
+                let hasOvercrowded = false;
+                districtActivePPS.forEach(pps => {
+                    const capacity = parseInt(pps.capacity) || 0;
+                    if (capacity > 0) {
+                        const ppsSubs = rawData.submissions.filter(s => s.formId === 'J6_Borang6' && (s.ppsId === pps.id || (s.ppsName && s.ppsName === pps.name)) && s.date && s.date.split('T')[0] <= dateTo);
+                        ppsSubs.sort((a,b) => b.timestamp.localeCompare(a.timestamp));
+                        const victims = ppsSubs[0] ? (parseInt(ppsSubs[0].data?.Kes_Diperiksa_Bil) || 0) : 0;
+                        if ((victims / capacity) >= 0.85) hasOvercrowded = true;
+                    }
+                });
+                
+                const alertStyle = hasOvercrowded ? 'border-color: rgba(239, 68, 68, 0.5); box-shadow: 0 0 15px rgba(239, 68, 68, 0.2);' : '';
+                
+                html += `
+                <div class="pps-card" style="${alertStyle}">
+                    <div class="pps-card-header">
+                        <span class="pps-card-title">🏢 ${d.name}</span>
+                        ${hasOvercrowded ? '<span class="pps-card-badge pps-badge-active">Kapasiti > 85%</span>' : (districtActivePPS.length > 0 ? '<span class="pps-card-badge pps-badge-active" style="color:var(--color-accent); background:rgba(245,158,11,0.1)">Aktif</span>' : '<span class="pps-card-badge pps-badge-closed">Selamat</span>')}
+                    </div>
+                    <div class="pps-meta-item" style="margin-top: 8px;">⛺ Jumlah PPS Aktif: <strong>${districtActivePPS.length}</strong></div>
+                    <div class="pps-meta-item">👥 Jumlah Mangsa: <strong>${evacuees.toLocaleString('ms-MY')}</strong></div>
+                    <div class="pps-meta-item">🏥 Fasiliti Terjejas: <strong style="color:var(--color-accent-light)">${facilityText}</strong></div>
+                    <div class="pps-meta-item">🦠 Penyakit Tertinggi: <strong style="color:var(--color-danger)">${diseaseDisplay}</strong></div>
+                </div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        // Render state aggregates table
+        function renderStateSummaryTable(filteredSubs, activePPSList, districtEvacueeMap) {
+            const tbody = document.querySelector('#state-summary-table tbody');
+            let rowsHtml = '';
+
+            DISTRICTS.forEach(d => {
+                const districtSubs = filteredSubs.filter(s => s.district === d.id);
+                const districtActivePPS = activePPSList.filter(p => p.district === d.id);
+                
+                // Sum capacity
+                const totalCapacity = districtActivePPS.reduce((sum, p) => sum + (parseInt(p.capacity) || 0), 0);
+                const evacuees = districtEvacueeMap[d.id] || 0;
+                
+                // RRT Medical and Health sums from latest J4_Borang3 submissions in range
+                const j4Subs = districtSubs.filter(s => s.formId === 'J4_Borang3');
+                j4Subs.sort((a,b) => b.timestamp.localeCompare(a.timestamp));
+                const latestJ4 = j4Subs[0];
+
+                const rrtMed = latestJ4 ? (parseInt(latestJ4.data?.RRT_Perubatan_Bil) || 0) : 0;
+                const rrtHealth = latestJ4 ? (parseInt(latestJ4.data?.RRT_Kesihatan_Bil) || 0) : 0;
+
+                const isActive = districtActivePPS.length > 0;
+                const statusClass = isActive ? 'badge-danger' : 'badge-success';
+                const statusText = isActive ? '🚨 Terjejas' : '🟢 Selamat';
+
+                rowsHtml += `
+                <tr>
+                    <td class="text-bold">${d.name}</td>
+                    <td class="text-center"><span class="badge ${statusClass}">${statusText}</span></td>
+                    <td class="text-right text-bold" style="color: ${isActive ? 'var(--color-danger)' : 'inherit'}">${districtActivePPS.length}</td>
+                    <td class="text-right">${totalCapacity > 0 ? totalCapacity.toLocaleString('ms-MY') : '0'}</td>
+                    <td class="text-right text-bold" style="color: var(--color-accent-light)">${evacuees > 0 ? evacuees.toLocaleString('ms-MY') : '0'}</td>
+                    <td class="text-right">${rrtMed}</td>
+                    <td class="text-right">${rrtHealth}</td>
+                    <td class="text-right">${districtSubs.length}</td>
+                </tr>`;
+            });
+
+            tbody.innerHTML = rowsHtml;
+        }
+
+        // Render state visual charts
+        function renderStateCharts(filteredSubs, districtEvacueeMap, dateFrom, dateTo) {
+            // Destroy older charts to avoid hover overlay bugs
+            Object.keys(charts).forEach(key => {
+                if (charts[key]) charts[key].destroy();
+            });
+
+            // 1. District Comparison Bar Chart (Chart.js)
+            const barCtx = document.getElementById('chart-district-bar').getContext('2d');
+            const sortedDistricts = DISTRICTS.map(d => ({ name: d.name, val: districtEvacueeMap[d.id] || 0 }));
+            sortedDistricts.sort((a,b) => b.val - a.val);
+
+            charts.districtBar = new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: sortedDistricts.map(x => x.name),
+                    datasets: [{
+                        label: 'Bil. Mangsa',
+                        data: sortedDistricts.map(x => x.val),
+                        backgroundColor: 'rgba(245, 158, 11, 0.75)',
+                        borderColor: '#f59e0b',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { backgroundColor: '#0f172a' }
+                    },
+                    scales: {
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } },
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 9 } } }
+                    }
+                }
+            });
+
+            // 2. Disease Distribution doughnut Chart
+            const doughnutCtx = document.getElementById('chart-disease-doughnut').getContext('2d');
+            const diseaseTotals = {
+                'ARI (Saluran Pernafasan)': 0,
+                'AGE (Gastroenteritis)': 0,
+                'Skin Infection (Kulit)': 0,
+                'Konjunktivitis': 0,
+                'Demam': 0,
+                'Lain-lain': 0
+            };
+
+            // Aggregate J7_Borang7 fields
+            const j7Subs = filteredSubs.filter(s => s.formId === 'J7_Borang7');
+            j7Subs.forEach(s => {
+                const d = s.data || {};
+                diseaseTotals['ARI (Saluran Pernafasan)'] += parseInt(d.ARI_Bil) || 0;
+                diseaseTotals['AGE (Gastroenteritis)'] += parseInt(d.AGE_Bil) || 0;
+                diseaseTotals['Skin Infection (Kulit)'] += parseInt(d.Skin_Infection_Bil) || 0;
+                diseaseTotals['Konjunktivitis'] += parseInt(d.Konjunktivitis_Bil) || 0;
+                diseaseTotals['Demam'] += parseInt(d.Demam_Bil) || 0;
+                diseaseTotals['Lain-lain'] += (parseInt(d.Lain_Lain_Bil) || 0) + (parseInt(d.HFMD_Bil) || 0) + (parseInt(d.Leptospirosis_Bil) || 0);
+            });
+
+            const diseaseLabels = Object.keys(diseaseTotals);
+            const diseaseValues = Object.values(diseaseTotals);
+            const hasDiseases = diseaseValues.some(v => v > 0);
+
+            charts.diseaseDoughnut = new Chart(doughnutCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: diseaseLabels,
+                    datasets: [{
+                        data: hasDiseases ? diseaseValues : [1],
+                        backgroundColor: hasDiseases ? [
+                            'rgba(239, 68, 68, 0.75)',
+                            'rgba(245, 158, 11, 0.75)',
+                            'rgba(16, 185, 129, 0.75)',
+                            'rgba(14, 165, 233, 0.75)',
+                            'rgba(139, 92, 246, 0.75)',
+                            'rgba(100, 116, 139, 0.75)'
+                        ] : ['rgba(255,255,255,0.05)'],
+                        borderColor: '#0f172a',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right', labels: { color: '#94a3b8', font: { size: 10 } } },
+                        tooltip: { backgroundColor: '#0f172a', enabled: hasDiseases }
+                    }
+                }
+            });
+
+            // 3. Timeline Trend Line Chart
+            const lineCtx = document.getElementById('chart-timeline-line').getContext('2d');
+            const datesList = getDatesInRange(dateFrom, dateTo);
+
+            const evacueesTrend = [];
+            const diseaseTrend = [];
+
+            datesList.forEach(dStr => {
+                // Calculate active PPS on this specific date
+                const activePPSOnDay = rawData.pps.filter(p => {
+                    const openDate = p.dateOpened ? p.dateOpened.split('T')[0] : '';
+                    const closeDate = p.dateClosed ? new Date(p.dateClosed).toISOString().split('T')[0] : '';
+                    
+                    const opened = openDate && openDate <= dStr;
+                    const notClosed = !closeDate || closeDate >= dStr;
+                    return opened && notClosed && p.status !== 'inactive';
+                });
+
+                // Sum victims in all active PPS on this date (latest snapshot on or before dStr)
+                let dayEvacSum = 0;
+                activePPSOnDay.forEach(pps => {
+                    const ppsSubs = rawData.submissions.filter(s => s.formId === 'J6_Borang6' && (s.ppsId === pps.id || (s.ppsName && s.ppsName === pps.name)));
+                    ppsSubs.sort((a,b) => b.timestamp.localeCompare(a.timestamp));
+                    
+                    const validSub = ppsSubs.find(s => s.date.split('T')[0] <= dStr);
+                    if (validSub) {
+                        dayEvacSum += parseInt(validSub.data?.Kes_Diperiksa_Bil) || 0;
+                    }
+                });
+                evacueesTrend.push(dayEvacSum);
+
+                // Sum disease cases (J7_Borang7)
+                const dayJ7Subs = rawData.submissions.filter(s => s.formId === 'J7_Borang7' && s.date.split('T')[0] === dStr);
+                const diseaseSum = dayJ7Subs.reduce((sum, s) => sum + (parseInt(s.data?.Jumlah_Keseluruhan) || 0), 0);
+                diseaseTrend.push(diseaseSum);
+            });
+
+            charts.timelineLine = new Chart(lineCtx, {
+                type: 'line',
+                data: {
+                    labels: datesList.map(d => formatDateLabel(d)),
+                    datasets: [
+                        {
+                            label: 'Jumlah Mangsa (PPS)',
+                            data: evacueesTrend,
+                            borderColor: '#fbbf24',
+                            backgroundColor: 'rgba(251, 191, 36, 0.05)',
+                            fill: true,
+                            tension: 0.2,
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Bilangan Kes Penyakit',
+                            data: diseaseTrend,
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.05)',
+                            fill: true,
+                            tension: 0.2,
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { color: '#94a3b8' } },
+                        tooltip: { backgroundColor: '#0f172a' }
+                    },
+                    scales: {
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } },
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+                    }
+                }
+            });
+        }
+
+        // Map drawing
+        async function initGISMap(activePPSList, districtEvacueeMap, selectedDate) {
+            const mapContainer = document.getElementById('state-map');
+            if (!mapContainer) return;
+
+            // Initialize leaflet if not done already
+            if (!mapInstance) {
+                mapInstance = L.map('state-map', { zoomControl: false }).setView([6.12, 100.37], 9);
+                L.control.zoom({ position: 'bottomright' }).addTo(mapInstance);
+                
+                L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                    attribution: '&copy; OpenStreetMap &copy; CARTO',
+                    subdomains: 'abcd',
+                    maxZoom: 20
+                }).addTo(mapInstance);
+            }
+
+            // Clear existing polygons
+            mapPolygons.forEach(p => mapInstance.removeLayer(p));
+            mapPolygons = [];
+
+            try {
+                const response = await fetch('Daerah Kedah.kml');
+                if (!response.ok) throw new Error("File KML daerah tiada.");
+                
+                const kmlText = await response.text();
+                const xmlDoc = new DOMParser().parseFromString(kmlText, 'text/xml');
+                const placemarks = xmlDoc.getElementsByTagName('Placemark');
+
+                for (const pm of placemarks) {
+                    const nameNode = pm.getElementsByTagName('name')[0];
+                    const name = nameNode ? nameNode.textContent.trim() : '';
+                    const districtNameUpper = name.toUpperCase();
+
+                    const districtId = DISTRICTS.find(d => d.name === districtNameUpper)?.id;
+                    if (!districtId) continue;
+
+                    const districtPPS = activePPSList.filter(p => p.district === districtId);
+                    const evacuees = districtEvacueeMap[districtId] || 0;
+                    const isActive = districtPPS.length > 0;
+
+                    const color = isActive ? '#ef4444' : '#10b981';
+                    const fillColor = isActive ? '#ef4444' : '#10b981';
+                    const fillOpacity = isActive ? 0.35 : 0.12;
+
+                    // Extract coords
+                    const coordNodes = pm.getElementsByTagName('coordinates');
+                    const polygonsLatLngs = [];
+
+                    for (const coordNode of coordNodes) {
+                        const text = coordNode.textContent.trim();
+                        if (!text) continue;
+                        const pointStrings = text.split(/\s+/);
+                        const latLngs = [];
+                        for (const ptStr of pointStrings) {
+                            const parts = ptStr.split(',');
+                            if (parts.length >= 2) {
+                                const lon = parseFloat(parts[0]);
+                                const lat = parseFloat(parts[1]);
+                                if (!isNaN(lon) && !isNaN(lat)) {
+                                    latLngs.push([lat, lon]);
+                                }
+                            }
+                        }
+                        if (latLngs.length > 0) polygonsLatLngs.push(latLngs);
+                    }
+
+                    if (polygonsLatLngs.length > 0) {
+                        const polygon = L.polygon(polygonsLatLngs, {
+                            color: color,
+                            weight: 2,
+                            fillColor: fillColor,
+                            fillOpacity: fillOpacity
+                        }).addTo(mapInstance);
+
+                        // Bind Popup
+                        let popupHtml = `<div class="map-popup-content">`;
+                        popupHtml += `<h4>${districtNameUpper}</h4>`;
+
+                        if (isActive) {
+                            popupHtml += `<span class="badge badge-danger">🚨 ${districtPPS.length} PPS Aktif</span>`;
+                            popupHtml += `<p style="margin-top: 8px;">Jumlah Mangsa: <strong>${evacuees.toLocaleString('ms-MY')}</strong> orang</p>`;
+                            popupHtml += `<div style="max-height: 120px; overflow-y: auto; margin-top: 8px; font-size: 11px;">`;
+                            districtPPS.forEach(p => {
+                                // Find evacuee counts for this pps
+                                const ppsSubs = rawData.submissions.filter(s => s.formId === 'J6_Borang6' && (s.ppsId === p.id || (s.ppsName && s.ppsName === p.name)) && s.date.split('T')[0] <= selectedDate);
+                                ppsSubs.sort((a,b) => b.timestamp.localeCompare(a.timestamp));
+                                const ppsEvac = ppsSubs[0] ? (parseInt(ppsSubs[0].data?.Kes_Diperiksa_Bil) || 0) : 0;
+                                popupHtml += `<div>⛺ ${p.name}: <strong>${ppsEvac}</strong></div>`;
+                            });
+                            popupHtml += `</div>`;
+                        } else {
+                            popupHtml += `<span class="badge badge-success">🟢 Keadaan Selamat</span>`;
+                            popupHtml += `<p style="margin-top: 8px;">Tiada pusat pemindahan aktif dilaporkan.</p>`;
+                        }
+                        popupHtml += `</div>`;
+
+                        polygon.bindPopup(popupHtml, { className: 'dark-theme-popup', maxWidth: 280 });
+
+                        // Interactive effects
+                        polygon.on('mouseover', function () {
+                            this.setStyle({ fillOpacity: isActive ? 0.5 : 0.25, weight: 3 });
+                        });
+                        polygon.on('mouseout', function () {
+                            this.setStyle({ fillOpacity: fillOpacity, weight: 2 });
+                        });
+
+                        mapPolygons.push(polygon);
+                    }
+                }
+            } catch (err) {
+                console.error("GIS polygon render error:", err);
+            }
+        }
+
+        // ==================== TAB 2: DISTRICT LOGIC ====================
+        function renderDistrictView() {
+            const dropdown = document.getElementById('district-selector-dropdown');
+            const distId = dropdown.value;
+            const dateFrom = document.getElementById('date-from').value;
+            const dateTo = document.getElementById('date-to').value;
+
+            const district = DISTRICTS.find(d => d.id === distId);
+            if (!district) return;
+
+            // Filter submissions and PPS specifically for this district
+            const districtSubs = rawData.submissions.filter(s => { const d = s.date.split('T')[0]; return s.district === distId && d >= dateFrom && d <= dateTo; });
+            const districtPPS = rawData.pps.filter(p => {
+                const openDate = p.dateOpened ? p.dateOpened.split('T')[0] : '';
+                const closeDate = p.dateClosed ? new Date(p.dateClosed).toISOString().split('T')[0] : '';
+                
+                const opened = openDate && openDate <= dateTo;
+                const notClosed = !closeDate || closeDate >= dateTo;
+                return p.district === distId && opened && notClosed && p.status !== 'inactive';
+            });
+
+            // 1. Populate PPS cards list
+            const ppsListContainer = document.getElementById('district-pps-list');
+            if (districtPPS.length === 0) {
+                ppsListContainer.innerHTML = `
+                <div style="grid-column: 1/-1; padding: 40px; text-align: center; color: var(--text-secondary);">
+                    🟢 Tiada Pusat Pemindahan Sementara (PPS) yang aktif dikesan di daerah ${district.name} bagi tempoh terpilih.
+                </div>`;
+            } else {
+                let ppsHtml = '';
+                districtPPS.forEach(pps => {
+                    // Find latest evacuee count
+                    const ppsSubs = rawData.submissions.filter(s => s.formId === 'J6_Borang6' && (s.ppsId === pps.id || (s.ppsName && s.ppsName === pps.name)) && s.date.split('T')[0] <= dateTo);
+                    ppsSubs.sort((a,b) => b.timestamp.localeCompare(a.timestamp));
+                    const evacuees = ppsSubs[0] ? (parseInt(ppsSubs[0].data?.Kes_Diperiksa_Bil) || 0) : 0;
+                    
+                    const capacity = parseInt(pps.capacity) || 0;
+                    const occupancyRate = capacity > 0 ? (evacuees / capacity) * 100 : 0;
+                    
+                    let progressColorClass = 'green';
+                    if (occupancyRate >= 85) progressColorClass = 'red';
+                    else if (occupancyRate >= 50) progressColorClass = 'amber';
+
+                    const j7Subs = districtSubs.filter(s => s.formId === 'J7_Borang7' && (s.ppsId === pps.id || (s.ppsName && s.ppsName === pps.name)));
+                    let totalPpsDiseases = 0;
+                    const ppsDCounts = { 'ARI': 0, 'AGE': 0, 'Kulit': 0, 'Konj': 0 };
+                    j7Subs.forEach(s => {
+                        const data = s.data || {};
+                        ppsDCounts['ARI'] += parseInt(data.ARI_Bil) || 0;
+                        ppsDCounts['AGE'] += parseInt(data.AGE_Bil) || 0;
+                        ppsDCounts['Kulit'] += parseInt(data.Skin_Infection_Bil) || 0;
+                        ppsDCounts['Konj'] += parseInt(data.Konjunktivitis_Bil) || 0;
+                    });
+                    totalPpsDiseases = Object.values(ppsDCounts).reduce((a,b) => a+b, 0);
+                    
+                    const ppsDiseasePct = evacuees > 0 ? ((totalPpsDiseases / evacuees) * 100).toFixed(1) : 0;
+
+                    ppsHtml += `
+                    <div class="pps-card">
+                        <div class="pps-card-header">
+                            <span class="pps-card-title">⛺ ${pps.name}</span>
+                            <span class="pps-card-badge pps-badge-active">Aktif</span>
+                        </div>
+                        <div class="pps-meta-item" style="margin-top:4px;">📍 ${pps.location || 'Tiada maklumat lokasi'}</div>
+                        <div class="pps-meta-item">📅 Dibuka: ${pps.dateOpened ? pps.dateOpened.split('T')[0] : 'N/A'}</div>
+                        
+                        <div style="margin-top: 10px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 8px;">
+                            <div class="pps-meta-item">🦠 Kes Penyakit: <strong style="color:var(--color-danger)">${totalPpsDiseases} Kes / ${evacuees} Penghuni (${ppsDiseasePct}%)</strong></div>
+                            <div class="pps-meta-item" style="font-size: 11px; color: var(--text-muted); margin-left: 16px;">
+                                ARI:${ppsDCounts.ARI} | AGE:${ppsDCounts.AGE} | Kulit:${ppsDCounts.Kulit} | Konj:${ppsDCounts.Konj}
+                            </div>
+                        </div>
+
+                        ${capacity > 0 ? `
+                        <div class="progress-container" style="margin-top: 10px;">
+                            <div class="progress-track">
+                                <div class="progress-fill ${progressColorClass}" style="width: ${Math.min(occupancyRate, 100)}%"></div>
+                            </div>
+                            <div class="progress-meta">
+                                <span>Kapasiti: ${evacuees} / ${capacity} orang</span>
+                                <span class="text-bold" style="color: var(--color-${progressColorClass})">${occupancyRate.toFixed(1)}% Terisi</span>
+                            </div>
+                        </div>
+                        ` : `
+                        <div class="progress-meta" style="margin-top: 10px;">
+                            <span>Mangsa Pemindahan: <strong>${evacuees}</strong> orang</span>
+                            <span>Kapasiti tidak dihadkan</span>
+                        </div>
+                        `}
+                    </div>`;
+                });
+                ppsListContainer.innerHTML = ppsHtml;
+            }
+
+            // 2. Populate Reports Grid status (Form counters)
+            const tbody = document.querySelector('#district-reports-table tbody');
+            let reportsHtml = '';
+            
+            Object.keys(FORM_NAMES).forEach(formId => {
+                const count = districtSubs.filter(s => s.formId === formId).length;
+                reportsHtml += `
+                <tr>
+                    <td class="text-bold">${FORM_NAMES[formId]}</td>
+                    <td class="text-center"><span class="badge badge-info">${formId}</span></td>
+                    <td class="text-right text-bold" style="color: ${count > 0 ? 'var(--color-success)' : 'inherit'}">${count}</td>
+                </tr>`;
+            });
+            tbody.innerHTML = reportsHtml;
+        }
+
+        // --- Date Helpers ---
+        function getDatesInRange(startDate, endDate) {
+            const start = new Date(startDate);
+            const end = new Date(endDate);
+            const list = [];
+            while (start <= end) {
+                list.push(formatDateInput(new Date(start)));
+                start.setDate(start.getDate() + 1);
+            }
+            return list;
+        }
+
+        function formatDateLabel(dateStr) {
+            const [year, month, day] = dateStr.split('-');
+            const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogos', 'Sept', 'Okt', 'Nov', 'Dis'];
+            return `${day} ${months[parseInt(month) - 1]}`;
+        }
+
+        // --- Premium UI Notification System ---
+        function showToast(message, type = 'success') {
+            let toast = document.getElementById('dashboard-toast');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'dashboard-toast';
+                document.body.appendChild(toast);
+            }
+            toast.className = `toast-notification show toast-${type}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 4000);
+        }
+
+        // --- Dynamic Alerts Panel (Outbreak and Overcrowd Detection) ---
+        function updateAlertsPanel(filteredSubs, activePPSList, dateFrom, dateTo) {
+            const panel = document.getElementById('alerts-panel');
+            const list = document.getElementById('alerts-list');
+            const badge = document.getElementById('alerts-count-badge');
+            
+            const alerts = [];
+            
+            // 1. Check Overcrowded PPS
+            activePPSList.forEach(pps => {
+                const ppsSubs = rawData.submissions.filter(s => s.formId === 'J6_Borang6' && (s.ppsId === pps.id || (s.ppsName && s.ppsName === pps.name)) && s.date.split('T')[0] <= dateTo);
+                ppsSubs.sort((a,b) => b.timestamp.localeCompare(a.timestamp));
+                const latestJ6 = ppsSubs[0];
+                const victims = latestJ6 ? (parseInt(latestJ6.data?.Kes_Diperiksa_Bil) || 0) : 0;
+                const capacity = parseInt(pps.capacity) || 0;
+                
+                if (capacity > 0) {
+                    const occupancyRate = (victims / capacity) * 100;
+                    if (occupancyRate >= 85) {
+                        alerts.push({
+                            type: 'danger',
+                            icon: '⛺',
+                            title: `Kapasiti PPS Padat`,
+                            desc: `<strong>${pps.name}</strong> (${pps.district.toUpperCase()}) telah terisi <strong>${occupancyRate.toFixed(1)}%</strong> (${victims}/${capacity} orang).`,
+                            action: `Mobilisasi khemah tambahan atau pindahkan mangsa baru ke PPS alternatif.`
+                        });
+                    }
+                }
+            });
+
+            // 2. Check Health Alerts (Infectious Diseases in J7)
+            DISTRICTS.forEach(d => {
+                const j7Subs = rawData.submissions.filter(s => s.formId === 'J7_Borang7' && s.district === d.id && s.date.split('T')[0] <= dateTo);
+                j7Subs.sort((a,b) => b.timestamp.localeCompare(a.timestamp));
+                const latestJ7 = j7Subs[0];
+                
+                if (latestJ7 && latestJ7.date.split('T')[0] >= dateFrom) {
+                    const data = latestJ7.data || {};
+                    const ari = parseInt(data.ARI_Bil) || 0;
+                    const age = parseInt(data.AGE_Bil) || 0;
+                    const conjunctivitis = parseInt(data.Konjunktivitis_Bil) || 0;
+                    const skin = parseInt(data.Skin_Infection_Bil) || 0;
+                    const fever = parseInt(data.Demam_Bil) || 0;
+                    const lepto = parseInt(data.Leptospirosis_Bil) || 0;
+                    const hfmd = parseInt(data.HFMD_Bil) || 0;
+                    
+                    const diseases = [];
+                    if (ari >= 15) diseases.push(`ARI (${ari} kes)`);
+                    if (age >= 8) diseases.push(`AGE (${age} kes)`);
+                    if (conjunctivitis >= 10) diseases.push(`Konjunktivitis (${conjunctivitis} kes)`);
+                    if (skin >= 12) diseases.push(`Jangkitan Kulit (${skin} kes)`);
+                    if (fever >= 15) diseases.push(`Demam (${fever} kes)`);
+                    if (lepto > 0) diseases.push(`Leptospirosis (${lepto} kes)`);
+                    if (hfmd > 0) diseases.push(`HFMD (${hfmd} kes)`);
+                    
+                    if (diseases.length > 0) {
+                        alerts.push({
+                            type: 'warning',
+                            icon: '🦠',
+                            title: `Peningkatan Kes Penyakit (${d.name})`,
+                            desc: `Dikesan di PPS <strong>${latestJ7.ppsName || 'Daerah'}</strong>: ${diseases.join(', ')}.`,
+                            action: `Hantar RRT Perubatan/MHPSS untuk kawalan jangkitan dan saringan sanitasi.`
+                        });
+                    }
+                }
+            });
+
+            // 3. Check Reporting Latency (PKDs with no submissions today)
+            DISTRICTS.forEach(d => {
+                const districtSubs = filteredSubs.filter(s => s.district === d.id);
+                const hasActivePPS = activePPSList.some(p => p.district === d.id);
+                if (hasActivePPS && districtSubs.length === 0) {
+                    alerts.push({
+                        type: 'info',
+                        icon: '⏳',
+                        title: `Laporan PKD Tertunggak`,
+                        desc: `Daerah <strong>${d.name}</strong> mempunyai PPS aktif tetapi tiada hantaran reten baharu dikesan bagi tempoh terpilih.`,
+                        action: `Hubungi Pejabat Kesihatan Daerah (PKD) ${d.name} untuk kemas kini data semasa.`
+                    });
+                }
+            });
+
+            // Render alerts list
+            if (alerts.length === 0) {
+                panel.classList.add('hidden');
+            } else {
+                panel.classList.remove('hidden');
+                badge.innerText = `${alerts.length} Isu Dikesan`;
+                
+                list.innerHTML = alerts.map(a => `
+                    <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); border-left: 4px solid var(--color-${a.type === 'danger' ? 'danger' : a.type === 'warning' ? 'accent' : 'info'}); border-radius: var(--border-radius-sm); padding: 12px 16px; display: flex; gap: 12px; align-items: flex-start;">
+                        <div style="font-size: 20px;">${a.icon}</div>
+                        <div style="display: flex; flex-direction: column; gap: 4px; flex: 1;">
+                            <span style="font-weight: 700; font-size: 13px; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px;">
+                                ${a.title}
+                                <span class="badge ${a.type === 'danger' ? 'badge-danger' : a.type === 'warning' ? 'badge-danger' : 'badge-info'}" style="font-size: 9px; padding: 1px 6px;">
+                                    ${a.type === 'danger' ? 'Kritikal' : a.type === 'warning' ? 'Amaran' : 'Info'}
+                                </span>
+                            </span>
+                            <span style="font-size: 12px; color: var(--text-secondary); line-height: 1.4;">${a.desc}</span>
+                            <span style="font-size: 11px; color: var(--text-muted); font-style: italic; margin-top: 2px;">⚡ Tindakan Syor: ${a.action}</span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // --- Clipboard Executive Summary Sharing ---
+        function copyExecutiveSummary() {
+            const dateFrom = document.getElementById('date-from').value;
+            const dateTo = document.getElementById('date-to').value;
+            
+            const formatDate = (dStr) => {
+                const [y, m, d] = dStr.split('-');
+                const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogos', 'Sept', 'Okt', 'Nov', 'Dis'];
+                return `${parseInt(d)} ${months[parseInt(m) - 1]} ${y}`;
+            };
+            
+            const fromLabel = formatDate(dateFrom);
+            const toLabel = formatDate(dateTo);
+            
+            const activePPSList = rawData.pps.filter(p => {
+                const openDate = p.dateOpened ? p.dateOpened.split('T')[0] : '';
+                const closeDate = p.dateClosed ? new Date(p.dateClosed).toISOString().split('T')[0] : '';
+                const opened = openDate && openDate <= dateTo;
+                const notClosed = !closeDate || closeDate >= dateTo;
+                return opened && notClosed && p.status !== 'inactive';
+            });
+            
+            let totalEvacuees = 0;
+            const districtEvacs = [];
+            
+            DISTRICTS.forEach(d => {
+                let dSum = 0;
+                const ppsList = activePPSList.filter(p => p.district === d.id);
+                ppsList.forEach(pps => {
+                    const ppsSubs = rawData.submissions.filter(s => s.formId === 'J6_Borang6' && (s.ppsId === pps.id || (s.ppsName && s.ppsName === pps.name)) && s.date.split('T')[0] <= dateTo);
+                    ppsSubs.sort((a,b) => b.timestamp.localeCompare(a.timestamp));
+                    if (ppsSubs[0]) {
+                        dSum += parseInt(ppsSubs[0].data?.Kes_Diperiksa_Bil) || 0;
+                    }
+                });
+                if (dSum > 0 || ppsList.length > 0) {
+                    districtEvacs.push(`   • ${d.name}: ${dSum} mangsa (${ppsList.length} PPS)`);
+                    totalEvacuees += dSum;
+                }
+            });
+            
+            const overcrowded = [];
+            activePPSList.forEach(pps => {
+                const ppsSubs = rawData.submissions.filter(s => s.formId === 'J6_Borang6' && (s.ppsId === pps.id || (s.ppsName && s.ppsName === pps.name)) && s.date.split('T')[0] <= dateTo);
+                ppsSubs.sort((a,b) => b.timestamp.localeCompare(a.timestamp));
+                const victims = ppsSubs[0] ? (parseInt(ppsSubs[0].data?.Kes_Diperiksa_Bil) || 0) : 0;
+                const capacity = parseInt(pps.capacity) || 0;
+                if (capacity > 0 && (victims / capacity) >= 0.85) {
+                    overcrowded.push(`   • ${pps.name} (${pps.district.toUpperCase()}): ${(victims/capacity*100).toFixed(0)}% (${victims}/${capacity} orang)`);
+                }
+            });
+
+            const diseaseTotals = { ARI: 0, AGE: 0, Jangkitan_Kulit: 0, Konjunktivitis: 0 };
+            const filteredSubs = rawData.submissions.filter(s => { const d = s.date.split('T')[0]; return d >= dateFrom && d <= dateTo; });
+            const j7Subs = filteredSubs.filter(s => s.formId === 'J7_Borang7');
+            j7Subs.forEach(s => {
+                const d = s.data || {};
+                diseaseTotals.ARI += parseInt(d.ARI_Bil) || 0;
+                diseaseTotals.AGE += parseInt(d.AGE_Bil) || 0;
+                diseaseTotals.Jangkitan_Kulit += parseInt(d.Skin_Infection_Bil) || 0;
+                diseaseTotals.Konjunktivitis += parseInt(d.Konjunktivitis_Bil) || 0;
+            });
+
+            let text = `🚨 *RINGKASAN STATUS BENCANA BANJIR JKN KEDAH*\n`;
+            text += `📅 Tempoh Laporan: ${fromLabel} hingga ${toLabel}\n\n`;
+            text += `📊 *METRIK UTAMA NEGERI KEDAH*\n`;
+            text += `👥 Jumlah Mangsa Terjejas: *${totalEvacuees.toLocaleString('ms-MY')} orang*\n`;
+            text += `⛺ Jumlah PPS Aktif: *${activePPSList.length} buah*\n`;
+            text += `🏢 Jumlah Daerah Terjejas: *${districtEvacs.length} / ${DISTRICTS.length} daerah*\n\n`;
+            
+            if (districtEvacs.length > 0) {
+                text += `📍 *PECAHAN MENGIKUT DAERAH:*\n`;
+                text += districtEvacs.join('\n') + `\n\n`;
+            }
+            
+            if (overcrowded.length > 0) {
+                text += `⚠️ *PPS KRITIKAL (>85% KAPASITI):*\n`;
+                text += overcrowded.join('\n') + `\n\n`;
+            }
+
+            text += `🦠 *RINGKASAN PENYAKIT DI PPS (KUMULATIF TEMPOH):*\n`;
+            text += `   • ARI (Pernafasan): ${diseaseTotals.ARI} kes\n`;
+            text += `   • AGE (Gastroenteritis): ${diseaseTotals.AGE} kes\n`;
+            text += `   • Jangkitan Kulit: ${diseaseTotals.Jangkitan_Kulit} kes\n`;
+            text += `   • Konjunktivitis: ${diseaseTotals.Konjunktivitis} kes\n\n`;
+            
+            text += `🔗 _Kemas kini masa nyata & GIS Map di portal: https://ahashushami.github.io/laporan-banjir-jknv-Dashboard/_`;
+
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('📋 Ringkasan Eksekutif disalin ke clipboard! Sedia dikongsi ke WhatsApp/Telegram.', 'success');
+            }).catch(err => {
+                console.error('Clipboard error:', err);
+                showToast('❌ Gagal menyalin laporan ke clipboard.', 'danger');
+            });
+        }
+    </script>
+</body>
+</html>
